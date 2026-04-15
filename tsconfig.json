@@ -1,8 +1,8 @@
 {
   "compilerOptions": {
     "target": "ES2020",                          // or a later version
-    "module": "commonjs",                          // Required for import assertions
-    "moduleResolution": "node",                  // Standard module resolution
+    "module": "nodenext",                          // Required for import assertions
+    "moduleResolution": "node16",                  // Standard module resolution
     "esModuleInterop": true,                     // Enables interoperability between CommonJS and ES Modules
     "allowSyntheticDefaultImports": true,        // Allows default imports from modules with no default export
     "resolveJsonModule": true,                   // Allows importing JSON modules
@@ -11,7 +11,8 @@
     "emitDecoratorMetadata": true,               // Emits design-type metadata for decorated declarations
     "outDir": "./dist",                          // Output directory for compiled files
     "rootDir": "./src",                          // Root directory of input files
-    "forceConsistentCasingInFileNames": true     // Ensures consistent casing in file names
+    "forceConsistentCasingInFileNames": true,     // Ensures consistent casing in file names
+    "skipLibCheck": true
   },
   "include": ["src"],
   "exclude": ["node_modules", "dist"]

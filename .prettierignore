@@ -1,0 +1,9 @@
+dist/
+node_modules/
+src/data/
+coverage/
+README.md
+package.json
+package-lock.json
+ormconfig.json
+tsconfig.json
