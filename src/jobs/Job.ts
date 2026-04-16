@@ -1,6 +1,6 @@
-import {Task} from "../models/Task";
-
+import type { Task } from '../models/Task';
 
 export interface Job {
-    run(task: Task): Promise<any>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  run(task: Task): Promise<any>;
 }
