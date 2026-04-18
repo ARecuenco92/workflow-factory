@@ -3,8 +3,8 @@ import type { Workflow } from '../models/Workflow';
 import type { WorkflowRepository } from '../repositories/WorkflowRepository';
 import type { ResultRepository } from '../repositories/ResultRepository';
 import type { TaskStatus } from './workflowDomain';
-import { computeWorkflowStatus, getWorkflowSummary, isWorkflowSettled } from './workflowDomain';
-import { NotFoundError } from '../utils/error';
+import { computeWorkflowStatus, getWorkflowSummary, isWorkflowFinished, isWorkflowSettled } from './workflowDomain';
+import { BadRequestError, NotFoundError } from '../utils/error';
 
 export interface WorkflowTaskSummary {
   taskType: string;
@@ -83,6 +83,20 @@ export class WorkflowService {
       workflowId: workflow.workflowId,
       status: workflow.status,
       summary: getWorkflowSummary(workflow)
+    };
+  }
+
+  async getWorkflowResult(workflowId: string) {
+    const workflow = await this.getWorkflow(workflowId);
+
+    if (!isWorkflowFinished(workflow)) {
+      throw new BadRequestError('Workflow is not completed yet');
+    }
+
+    return {
+      workflowId: workflow.workflowId,
+      status: workflow.status,
+      finalResult: workflow.finalResult && JSON.parse(workflow.finalResult)
     };
   }
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { WorkflowService } from './../../../src/workflows/WorkflowService';
-import { NotFoundError } from './../../../src/utils/error';
+import { NotFoundError, BadRequestError } from './../../../src/utils/error';
 import { TaskStatus, WorkflowStatus } from '../../../src/workflows/workflowDomain';
 import type { Workflow } from './../../../src/models/Workflow';
 import type { Task } from './../../../src/models/Task';
@@ -85,6 +85,40 @@ describe('WorkflowService', () => {
 
       await expect(service.getWorkflowStatus('wf-missing')).rejects.toThrow(NotFoundError);
       await expect(service.getWorkflowStatus('wf-missing')).rejects.toThrow('Workflow not found');
+    });
+  });
+
+  describe('getWorkflowResult', () => {
+    it('returns workflowId, status and parsed finalResult for a finished workflow', async () => {
+      const storedResult = {
+        summary: { totalTasks: 1, completedTasks: 1, failedTasks: 0, blockedTasks: 0 },
+        taskResults: []
+      };
+      const workflow = makeWorkflow({
+        status: WorkflowStatus.Completed,
+        finalResult: JSON.stringify(storedResult)
+      });
+      mockWorkflowRepo.findById.mockResolvedValue(workflow);
+
+      const result = await service.getWorkflowResult('wf-1');
+
+      expect(result.workflowId).toBe('wf-1');
+      expect(result.status).toBe(WorkflowStatus.Completed);
+      expect(result.finalResult).toEqual(storedResult);
+    });
+
+    it('throws BadRequestError when the workflow has not finished yet', async () => {
+      const workflow = makeWorkflow({ status: WorkflowStatus.InProgress });
+      mockWorkflowRepo.findById.mockResolvedValue(workflow);
+
+      await expect(service.getWorkflowResult('wf-1')).rejects.toThrow(BadRequestError);
+      await expect(service.getWorkflowResult('wf-1')).rejects.toThrow('Workflow is not completed yet');
+    });
+
+    it('throws NotFoundError when the workflow does not exist', async () => {
+      mockWorkflowRepo.findById.mockResolvedValue(null);
+
+      await expect(service.getWorkflowResult('wf-missing')).rejects.toThrow(NotFoundError);
     });
   });
 

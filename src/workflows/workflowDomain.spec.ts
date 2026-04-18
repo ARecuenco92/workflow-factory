@@ -5,6 +5,7 @@ import {
   TaskStatus,
   WorkflowStatus,
   isWorkflowSettled,
+  isWorkflowFinished,
   computeWorkflowStatus,
   getWorkflowSummary
 } from './workflowDomain';
@@ -81,6 +82,24 @@ describe('isWorkflowSettled', () => {
     // every() on an empty array returns true by vacuous truth
     const workflow = makeWorkflow([]);
     expect(isWorkflowSettled(workflow)).toBe(true);
+  });
+});
+
+describe('isWorkflowFinished', () => {
+  it('returns true when the workflow status is completed', () => {
+    expect(isWorkflowFinished(makeWorkflow([], { status: WorkflowStatus.Completed }))).toBe(true);
+  });
+
+  it('returns true when the workflow status is failed', () => {
+    expect(isWorkflowFinished(makeWorkflow([], { status: WorkflowStatus.Failed }))).toBe(true);
+  });
+
+  it('returns false when the workflow status is initial', () => {
+    expect(isWorkflowFinished(makeWorkflow([], { status: WorkflowStatus.Initial }))).toBe(false);
+  });
+
+  it('returns false when the workflow status is in_progress', () => {
+    expect(isWorkflowFinished(makeWorkflow([], { status: WorkflowStatus.InProgress }))).toBe(false);
   });
 });
 

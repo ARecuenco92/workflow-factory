@@ -15,5 +15,16 @@ export const createWorkflowsRouter = (workflowService: WorkflowService) => {
     }
   });
 
+  router.get('/:id/results', async (req, res, next) => {
+    const { id } = req.params;
+
+    try {
+      const result = await workflowService.getWorkflowResult(id);
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
   return router;
 };

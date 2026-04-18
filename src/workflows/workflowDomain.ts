@@ -16,9 +16,14 @@ export enum WorkflowStatus {
 }
 
 const TERMINAL_TASK_STATUSES = new Set([TaskStatus.Completed, TaskStatus.Failed, TaskStatus.Blocked]);
+const FINISHED_WORKFLOW_STATUSES = new Set([WorkflowStatus.Completed, WorkflowStatus.Failed]);
 
 export function isWorkflowSettled({ tasks }: Workflow) {
   return tasks.every((t) => TERMINAL_TASK_STATUSES.has(t.status));
+}
+
+export function isWorkflowFinished({ status }: Workflow) {
+  return FINISHED_WORKFLOW_STATUSES.has(status);
 }
 
 export function computeWorkflowStatus(workflow: Workflow): WorkflowStatus {
