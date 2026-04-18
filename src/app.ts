@@ -17,6 +17,7 @@ import { WorkflowService } from './workflows/WorkflowService';
 import { TaskRunner } from './workers/taskRunner';
 
 import { createAnalysisRouter } from './routes/analysisRoutes';
+import { createWorkflowsRouter } from './routes/workflowsRoutes';
 import defaultRoute from './routes/defaultRoute';
 import { ApplicationError } from './utils/error';
 
@@ -45,6 +46,7 @@ export function createApp(dataSource: DataSource): AppContainer {
   app.use(express.json());
   app.use('/', defaultRoute);
   app.use('/analysis', createAnalysisRouter(workflowFactory));
+  app.use('/workflows', createWorkflowsRouter(workflowService));
 
   // Global error handler
   app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {

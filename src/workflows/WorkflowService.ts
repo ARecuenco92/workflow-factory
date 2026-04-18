@@ -75,4 +75,14 @@ export class WorkflowService {
     }
     return workflow;
   }
+
+  async getWorkflowStatus(workflowId: string) {
+    const workflow = await this.getWorkflow(workflowId);
+
+    return {
+      workflowId: workflow.workflowId,
+      status: workflow.status,
+      summary: getWorkflowSummary(workflow)
+    };
+  }
 }

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { WorkflowService } from './../../../src/workflows/WorkflowService';
+import { NotFoundError } from './../../../src/utils/error';
 import { TaskStatus, WorkflowStatus } from '../../../src/workflows/workflowDomain';
 import type { Workflow } from './../../../src/models/Workflow';
 import type { Task } from './../../../src/models/Task';
@@ -59,6 +60,32 @@ describe('WorkflowService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     service = new WorkflowService(mockWorkflowRepo as never, mockResultRepo as never);
+  });
+
+  describe('getWorkflowStatus', () => {
+    it('returns workflowId, status and summary for an existing workflow', async () => {
+      const workflow = makeWorkflow({
+        status: WorkflowStatus.InProgress,
+        tasks: [makeTask({ status: TaskStatus.Completed }), makeTask({ taskId: 'task-2', status: TaskStatus.Queued })]
+      });
+      mockWorkflowRepo.findById.mockResolvedValue(workflow);
+
+      const result = await service.getWorkflowStatus('wf-1');
+
+      expect(result.workflowId).toBe('wf-1');
+      expect(result.status).toBe(WorkflowStatus.InProgress);
+      expect(result.summary.totalTasks).toBe(2);
+      expect(result.summary.completedTasks).toBe(1);
+      expect(result.summary.failedTasks).toBe(0);
+      expect(result.summary.blockedTasks).toBe(0);
+    });
+
+    it('throws NotFoundError when the workflow does not exist', async () => {
+      mockWorkflowRepo.findById.mockResolvedValue(null);
+
+      await expect(service.getWorkflowStatus('wf-missing')).rejects.toThrow(NotFoundError);
+      await expect(service.getWorkflowStatus('wf-missing')).rejects.toThrow('Workflow not found');
+    });
   });
 
   describe('refresh', () => {
