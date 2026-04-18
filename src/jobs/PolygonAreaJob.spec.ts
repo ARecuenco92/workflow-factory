@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import area from '@turf/area';
 import { PolygonAreaJob } from './PolygonAreaJob';
+import { TaskStatus } from '../workflows/workflowDomain';
 import type { Task } from '../models/Task';
 import type { Workflow } from '../models/Workflow';
 
@@ -25,16 +26,15 @@ const validPolygon = {
   properties: {}
 };
 
-const makeTask = (geoJson: string): Task =>
-  ({
-    taskId: 'task-001',
-    clientId: 'client',
-    status: 'in_progress',
-    taskType: 'polygonArea',
-    stepNumber: 1,
-    geoJson,
-    workflow: {} as Workflow
-  }) as Task;
+const makeTask = (geoJson: string): Task => ({
+  taskId: 'task-001',
+  clientId: 'client',
+  status: TaskStatus.InProgress,
+  taskType: 'polygonArea',
+  stepNumber: 1,
+  geoJson,
+  workflow: {} as Workflow
+});
 
 describe('PolygonAreaJob', () => {
   let job: PolygonAreaJob;

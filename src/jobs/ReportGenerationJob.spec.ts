@@ -1,31 +1,33 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import type { TaskInput } from './ReportGenerationJob';
 import { ReportGenerationJob } from './ReportGenerationJob';
 import type { Task } from '../models/Task';
+import type { TaskInputRow } from '../repositories/TaskRepository';
+import { TaskStatus, WorkflowStatus } from '../workflows/workflowDomain';
 
 function makeTask(overrides: Partial<Task> = {}): Task {
   return {
     taskId: 'task-report',
     clientId: 'client-1',
     geoJson: '{}',
-    status: 'in_progress',
+    status: TaskStatus.InProgress,
     taskType: 'report',
     stepNumber: 4,
     workflow: {
       workflowId: 'wf-1',
       clientId: 'client-1',
-      status: 'in_progress',
+      status: WorkflowStatus.InProgress,
+      finalResult: null,
       tasks: []
     },
     ...overrides
-  } as Task;
+  };
 }
 
-function makeInputRow(overrides: Partial<TaskInput> = {}): TaskInput {
+function makeInputRow(overrides: Partial<TaskInputRow> = {}): TaskInputRow {
   return {
     taskId: 'task-1',
     taskType: 'polygonArea',
-    taskStatus: 'completed',
+    taskStatus: TaskStatus.Completed,
     stepNumber: 1,
     resultId: 'result-1',
     resultOutput: JSON.stringify({ area: 12345.67 }),
@@ -59,7 +61,7 @@ describe('ReportGenerationJob', () => {
       const row = makeInputRow({
         taskId: 'task-1',
         taskType: 'polygonArea',
-        taskStatus: 'completed',
+        taskStatus: TaskStatus.Completed,
         resultId: 'result-1',
         resultOutput: '{"area":42}'
       });
@@ -70,7 +72,7 @@ describe('ReportGenerationJob', () => {
         {
           taskId: 'task-1',
           type: 'polygonArea',
-          status: 'completed',
+          status: TaskStatus.Completed,
           resultId: 'result-1',
           output: '{"area":42}'
         }
@@ -102,13 +104,13 @@ describe('ReportGenerationJob', () => {
       const row = makeInputRow({
         taskId: 'task-2',
         taskType: 'polygonArea',
-        taskStatus: 'failed',
+        taskStatus: TaskStatus.Failed,
         resultOutput: JSON.stringify({ name: 'Error', message: 'Invalid GeoJSON' })
       });
 
       const result = (await job.run(makeTask(), [row])) as { workflowReport: Array<{ status: string }> };
 
-      expect(result.workflowReport[0].status).toBe('failed');
+      expect(result.workflowReport[0].status).toBe(TaskStatus.Failed);
     });
   });
 });

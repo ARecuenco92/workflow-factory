@@ -1,17 +1,9 @@
 import type { Job } from './Job';
 import type { Task } from '../models/Task';
-
-export interface TaskInput {
-  taskId: string;
-  taskType: string;
-  taskStatus: string;
-  stepNumber: number;
-  resultId: string;
-  resultOutput: string | null;
-}
+import type { TaskInputRow } from '../repositories/TaskRepository';
 
 export class ReportGenerationJob implements Job {
-  async run(task: Task, input: TaskInput[] = []): Promise<unknown> {
+  async run(task: Task, input: TaskInputRow[] = []): Promise<unknown> {
     return {
       taskId: task.taskId,
       workflowReport: input.map((taskInput) => ({

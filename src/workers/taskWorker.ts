@@ -1,16 +1,9 @@
-import { AppDataSource } from '../data-source';
-import { Task } from '../models/Task';
-import { TaskRunner, TaskStatus } from './taskRunner';
+import type { TaskRunner } from './taskRunner';
+import type { TaskRepository } from '../repositories/TaskRepository';
 
-export async function taskWorker() {
-  const taskRepository = AppDataSource.getRepository(Task);
-  const taskRunner = new TaskRunner(taskRepository);
-
+export async function taskWorker(taskRunner: TaskRunner, taskRepository: TaskRepository) {
   while (true) {
-    const task = await taskRepository.findOne({
-      where: { status: TaskStatus.Queued },
-      relations: ['workflow'] // Ensure workflow is loaded
-    });
+    const task = await taskRepository.findOne();
 
     if (task) {
       try {

@@ -3,6 +3,7 @@ import { DataAnalysisJob } from './DataAnalysisJob';
 import { EmailNotificationJob } from './EmailNotificationJob';
 import { PolygonAreaJob } from './PolygonAreaJob';
 import { ReportGenerationJob } from './ReportGenerationJob';
+import { UnprocessableEntityError } from '../utils/error';
 
 const jobMap: Record<string, () => Job> = {
   analysis: () => new DataAnalysisJob(),
@@ -14,7 +15,7 @@ const jobMap: Record<string, () => Job> = {
 export function getJobForTaskType(taskType: string): Job {
   const jobFactory = jobMap[taskType];
   if (!jobFactory) {
-    throw new Error(`No job found for task type: ${taskType}`);
+    throw new UnprocessableEntityError(`No job found for task type: ${taskType}`);
   }
   return jobFactory();
 }

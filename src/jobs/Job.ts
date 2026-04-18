@@ -1,6 +1,6 @@
 import type { Task } from '../models/Task';
+import type { TaskInputRow } from '../repositories/TaskRepository';
 
 export interface Job {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  run(task: Task): Promise<any>;
+  run(task: Task, input?: TaskInputRow[]): Promise<unknown>;
 }
