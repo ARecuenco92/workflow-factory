@@ -1,0 +1,246 @@
+openapi: 3.0.3
+info:
+  title: Backend Coding Challenge API
+  version: 1.0.0
+  description: >
+    API for creating workflows from a YAML definition, checking workflow status,
+    and retrieving final workflow results.
+
+tags:
+  - name: Workflow
+    description: Query workflow status and results
+
+paths:
+  /workflows/{id}/status:
+    get:
+      tags:
+        - Workflow
+      summary: Get workflow status
+      description: >
+        Returns the current workflow status and a summary of task execution
+        progress.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Workflow identifier.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Workflow status retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowStatusResponse'
+              example:
+                workflowId: 3433c76d-f226-4c91-afb5-7dfc7accab24
+                status: in_progress
+                summary:
+                  totalTasks: 4
+                  completedTasks: 2
+                  failedTasks: 0
+                  blockedTasks: 0
+        '404':
+          description: Workflow not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: Workflow not found
+                code: NOT_FOUND
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: Internal server error
+                code: INTERNAL_ERROR
+
+  /workflows/{id}/results:
+    get:
+      tags:
+        - Workflow
+      summary: Get workflow results
+      description: >
+        Returns the aggregated final result of a workflow. Only available once
+        the workflow has reached a terminal state (completed or failed).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Workflow identifier.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Workflow results retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowResultsResponse'
+              example:
+                workflowId: 3433c76d-f226-4c91-afb5-7dfc7accab24
+                status: completed
+                finalResult:
+                  summary:
+                    totalTasks: 4
+                    completedTasks: 4
+                    failedTasks: 0
+                    blockedTasks: 0
+                  taskResults:
+                    - taskType: analysis
+                      stepNumber: 1
+                      status: completed
+                      output: Brazil
+                    - taskType: notification
+                      stepNumber: 2
+                      status: completed
+                      output: {}
+                    - taskType: polygonArea
+                      stepNumber: 3
+                      status: completed
+                      output: 12345.67
+                    - taskType: report
+                      stepNumber: 4
+                      status: completed
+                      output:
+                        taskId: some-uuid
+                        workflowReport: []
+        '400':
+          description: >
+            The workflow exists but has not reached a terminal state yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: Workflow is not completed yet
+                code: BAD_REQUEST
+        '404':
+          description: Workflow not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: Workflow not found
+                code: NOT_FOUND
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: Internal server error
+                code: INTERNAL_ERROR
+
+components:
+  schemas:
+    WorkflowSummary:
+      type: object
+      required:
+        - totalTasks
+        - completedTasks
+        - failedTasks
+        - blockedTasks
+      properties:
+        totalTasks:
+          type: integer
+          example: 4
+        completedTasks:
+          type: integer
+          example: 2
+        failedTasks:
+          type: integer
+          example: 0
+        blockedTasks:
+          type: integer
+          example: 0
+
+    WorkflowTaskResult:
+      type: object
+      required:
+        - taskType
+        - stepNumber
+        - status
+      properties:
+        taskType:
+          type: string
+          example: polygonArea
+        stepNumber:
+          type: integer
+          example: 1
+        status:
+          type: string
+          enum: [queued, blocked, in_progress, completed, failed]
+        output:
+          nullable: true
+          description: >
+            The result of the task. The shape depends on the task type: a string
+            for analysis, a number for polygonArea, an object for report, and
+            null for notification.
+
+    WorkflowFinalResult:
+      type: object
+      required:
+        - summary
+        - taskResults
+      properties:
+        summary:
+          $ref: '#/components/schemas/WorkflowSummary'
+        taskResults:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowTaskResult'
+
+    WorkflowStatusResponse:
+      type: object
+      required:
+        - workflowId
+        - status
+        - summary
+      properties:
+        workflowId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [initial, in_progress, completed, failed]
+        summary:
+          $ref: '#/components/schemas/WorkflowSummary'
+
+    WorkflowResultsResponse:
+      type: object
+      required:
+        - workflowId
+        - status
+      properties:
+        workflowId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [initial, in_progress, completed, failed]
+        finalResult:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/WorkflowFinalResult'
+
+    ErrorResponse:
+      type: object
+      required:
+        - message
+        - code
+      properties:
+        message:
+          type: string
+        code:
+          type: string
+          enum: [NOT_FOUND, BAD_REQUEST, UNPROCESSABLE_ENTITY, INTERNAL_ERROR]
