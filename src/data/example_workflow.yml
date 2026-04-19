@@ -1,14 +1,15 @@
-name: 'example_workflow'
+name: "example_workflow"
 steps:
-  - taskType: 'analysis'
+  - taskType: "analysis"
     stepNumber: 1
-  - taskType: 'notification'
+  - taskType: "notification"
     stepNumber: 2
-  - taskType: 'polygonArea'
+    dependsOn:
+      - 4
+  - taskType: "polygonArea"
     stepNumber: 3
-  - taskType: 'report'
+  - taskType: "report"
     stepNumber: 4
     dependsOn:
       - 1
-      - 2
       - 3
