@@ -1,0 +1,144 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { WorkflowService } from './../../../src/workflows/WorkflowService';
+import { TaskStatus, WorkflowStatus } from '../../../src/workflows/workflowDomain';
+import type { Workflow } from './../../../src/models/Workflow';
+import type { Task } from './../../../src/models/Task';
+import type { Result } from './../../../src/models/Result';
+
+const mockWorkflowRepo = {
+  findById: vi.fn(),
+  create: vi.fn(),
+  update: vi.fn()
+};
+
+const mockResultRepo = {
+  findByIds: vi.fn(),
+  create: vi.fn()
+};
+
+function makeTask(overrides: Partial<Task> = {}): Task {
+  return {
+    taskId: 'task-1',
+    clientId: 'client-1',
+    geoJson: '{}',
+    status: TaskStatus.Completed,
+    taskType: 'polygonArea',
+    stepNumber: 1,
+    resultId: undefined,
+    workflow: null as unknown as Workflow,
+    ...overrides
+  };
+}
+
+function makeWorkflow(overrides: Partial<Workflow> = {}): Workflow {
+  return {
+    workflowId: 'wf-1',
+    clientId: 'client-1',
+    status: WorkflowStatus.Completed,
+    finalResult: JSON.stringify({
+      summary: { totalTasks: 1, completedTasks: 1, failedTasks: 0, blockedTasks: 0 },
+      taskResults: []
+    }),
+    tasks: [makeTask()],
+    ...overrides
+  };
+}
+
+function makeResult(overrides: Partial<Result> = {}): Result {
+  return {
+    resultId: 'result-1',
+    taskId: 'task-1',
+    data: JSON.stringify({ area: 42 }),
+    ...overrides
+  };
+}
+
+describe('WorkflowService', () => {
+  let service: WorkflowService;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    service = new WorkflowService(mockWorkflowRepo as never, mockResultRepo as never);
+  });
+
+  describe('refresh', () => {
+    it('updates status to completed when all tasks have completed', async () => {
+      const workflow = makeWorkflow({
+        status: WorkflowStatus.InProgress,
+        finalResult: null,
+        tasks: [makeTask({ status: TaskStatus.Completed })]
+      });
+      mockWorkflowRepo.findById.mockResolvedValue(workflow);
+      mockResultRepo.findByIds.mockResolvedValue([]);
+
+      await service.refresh('wf-1');
+
+      expect(mockWorkflowRepo.update).toHaveBeenCalledWith(
+        'wf-1',
+        expect.objectContaining({ status: WorkflowStatus.Completed })
+      );
+    });
+
+    it('updates status to failed when any task has failed', async () => {
+      const workflow = makeWorkflow({
+        status: WorkflowStatus.InProgress,
+        finalResult: null,
+        tasks: [makeTask({ status: TaskStatus.Completed }), makeTask({ taskId: 'task-2', status: TaskStatus.Failed })]
+      });
+      mockWorkflowRepo.findById.mockResolvedValue(workflow);
+      mockResultRepo.findByIds.mockResolvedValue([]);
+
+      await service.refresh('wf-1');
+
+      expect(mockWorkflowRepo.update).toHaveBeenCalledWith(
+        'wf-1',
+        expect.objectContaining({ status: WorkflowStatus.Failed })
+      );
+    });
+
+    it('builds and stores finalResult as JSON when the workflow settles', async () => {
+      const resultData = { area: 42 };
+      const workflow = makeWorkflow({
+        status: WorkflowStatus.InProgress,
+        finalResult: null,
+        tasks: [makeTask({ status: TaskStatus.Completed, resultId: 'result-1' })]
+      });
+      mockWorkflowRepo.findById.mockResolvedValue(workflow);
+      mockResultRepo.findByIds.mockResolvedValue([makeResult({ data: JSON.stringify(resultData) })]);
+
+      await service.refresh('wf-1');
+
+      const updateCall = mockWorkflowRepo.update.mock.calls[0][1];
+      expect(updateCall.finalResult).toBeDefined();
+      const parsed = JSON.parse(updateCall.finalResult);
+      expect(parsed.summary).toBeDefined();
+      expect(parsed.taskResults).toHaveLength(1);
+      expect(parsed.taskResults[0].output).toEqual(resultData);
+    });
+
+    it('does not build finalResult when the workflow is still in progress', async () => {
+      const workflow = makeWorkflow({
+        status: WorkflowStatus.InProgress,
+        finalResult: null,
+        tasks: [
+          makeTask({ status: TaskStatus.Completed }),
+          makeTask({ taskId: 'task-2', status: TaskStatus.InProgress })
+        ]
+      });
+      mockWorkflowRepo.findById.mockResolvedValue(workflow);
+
+      await service.refresh('wf-1');
+
+      const updateCall = mockWorkflowRepo.update.mock.calls[0][1];
+      expect(updateCall.finalResult).toBeNull();
+    });
+
+    it('does nothing when the workflow is not found', async () => {
+      mockWorkflowRepo.findById.mockResolvedValue(null);
+
+      await service.refresh('wf-missing');
+
+      expect(mockWorkflowRepo.update).not.toHaveBeenCalled();
+    });
+  });
+});

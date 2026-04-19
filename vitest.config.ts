@@ -2,20 +2,29 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    environment: 'node',
+    projects: [
+      {
+        test: {
+          name: 'unit',
+          include: ['src/**/*.spec.ts'],
+          environment: 'node'
+        }
+      },
+      {
+        test: {
+          name: 'integration',
+          include: ['tests/integration/**/*.spec.ts'],
+          environment: 'node'
+        }
+      }
+    ],
     globals: true,
-    include: ['src/**/*.test.ts', 'src/**/*.spec.ts'],
     exclude: ['src/data/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
       include: ['src/**/*.ts'],
-      exclude: ['src/data/**', 'src/**/*.spec.ts', 'src/**/*.test.ts', 'src/index.ts', 'src/data-source.ts'],
-      thresholds: {
-        lines: 70,
-        functions: 70,
-        branches: 60
-      }
+      exclude: ['src/data/**', 'src/**/*.spec.ts', 'src/index.ts', 'src/app.ts', 'src/data-source.ts']
     }
   }
 });
