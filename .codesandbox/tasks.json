@@ -1,0 +1,71 @@
+{
+  // These tasks will run in order when initializing your CodeSandbox project.
+  "setupTasks": [
+    {
+      "command": "npm install",
+      "name": "Installing Dependencies"
+    }
+  ],
+
+  // These tasks can be run from CodeSandbox. Running one will open a log in the app.
+  "tasks": {
+    "start": {
+      "name": "start",
+      "command": "npm run start",
+      "preview": {
+        "port": 3000
+      }
+    },
+    "dev": {
+      "name": "dev",
+      "command": "npm run format",
+      "runAtStart": true,
+      "preview": {
+        "port": 3000
+      }
+    },
+    "lint": {
+      "name": "lint",
+      "command": "npm run lint",
+      "runAtStart": true
+    },
+    "lint:fix": {
+      "name": "lint:fix",
+      "command": "npm run lint:fix"
+    },
+    "format": {
+      "name": "format",
+      "command": "npm run format",
+      "runAtStart": true
+    },
+    "format:check": {
+      "name": "format:check",
+      "command": "npm run format:check"
+    },
+    "test:unit": {
+      "name": "test:unit",
+      "command": "npm run test:unit"
+    },
+    "test:integration": {
+      "name": "test:integration",
+      "command": "npm run test:integration"
+    },
+    "test:all": {
+      "name": "test:all",
+      "command": "npm run test:all"
+    },
+    "test:watch": {
+      "name": "test:watch",
+      "command": "npm run test:watch"
+    },
+    "test:coverage": {
+      "name": "test:coverage",
+      "command": "npm run test:coverage",
+      "runAtStart": true
+    },
+    "create:workflow": {
+      "name": "create:coverage",
+      "command": "npm run test:coverage"
+    }
+  }
+}
